@@ -8,6 +8,10 @@ members = [
     "crates/infra-sqlite",
 ]
 
+[workspace.lints.cargo]
+# Dependencies are pre-provisioned for upcoming P0-S1 cards (W1-003/W1-004/W1-005/W2).
+unused_dependencies = "allow"
+
 [workspace.dependencies]
 chrono = { version = "0.4.46", features = ["serde"] }
 serde = { version = "1.0.230", features = ["derive"] }

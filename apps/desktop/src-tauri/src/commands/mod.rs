@@ -2,6 +2,7 @@
 
 pub mod system;
 
+use shared::specta;
 use tauri::Wry;
 use tauri_specta::{collect_commands, Builder};
 

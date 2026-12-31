@@ -8,6 +8,9 @@ publish = false
 name = "creator_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[lints]
+workspace = true
+
 [build-dependencies]
 tauri-build = { workspace = true }
 
