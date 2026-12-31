@@ -14,6 +14,9 @@
     "test:e2e": "node scripts/screenshot.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "bindings:generate": "cargo run --manifest-path apps/desktop/src-tauri/Cargo.toml --bin export_bindings",
-    "bindings:check": "pnpm bindings:generate && git diff --exit-code -- apps/desktop/src/ipc/bindings.ts"
+    "bindings:check": "pnpm bindings:generate && git diff --exit-code -- apps/desktop/src/ipc/bindings.ts",
+    "ci:migrations": "node scripts/check-migrations.mjs",
+    "gate": "node scripts/check-gate.mjs",
+    "gate:self-test": "node scripts/check-gate.mjs --self-test"
   }
 }
