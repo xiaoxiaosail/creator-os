@@ -1,0 +1,67 @@
+{
+  "fixture_marker": "test_fixture",
+  "fixture_version": "1.0.0",
+  "generated_by": "team/W8-测试与质量工程师/fixtures/generate-fixtures.mjs",
+  "note": "仅测试数据（test_fixture），不是业务代码；不修改 0112_seed_default_data.sql，不连接/写入真实数据库。",
+  "deterministic": true,
+  "marker_rule": "文件名以 test_fixture_ 开头；SQL 每行含 test_fixture；JSON 顶层与每条记录含 fixture_marker=\"test_fixture\"；记录文本字段以 [test_fixture] 或 test_fixture_ 开头",
+  "sql_load_order": [
+    "test_fixture_reference.sql",
+    "test_fixture_content.sql",
+    "test_fixture_assets.sql"
+  ],
+  "empty_assets_state": "仅执行 migrations（含 0112 seed）+ test_fixture_reference.sql + test_fixture_content.sql，不导入 test_fixture_assets.sql → assets 表 0 行",
+  "does_not_touch": [
+    "crates/infra-sqlite/migrations/0112_seed_default_data.sql",
+    "任何真实数据库文件（*.db / *.sqlite）",
+    "0112 seed 数据行（owner/platforms/creator_accounts 固定 UUID）"
+  ],
+  "counts": {
+    "users": 1,
+    "platforms": 6,
+    "creator_accounts": 1,
+    "content_projects": 4,
+    "project_stages": 56,
+    "topics": 5,
+    "topic_projects": 5,
+    "scripts": 3,
+    "script_versions": 6,
+    "storyboard_versions": 3,
+    "storyboard_shots": 6,
+    "assets": 6,
+    "project_tasks": 0
+  },
+  "total_records": 102,
+  "files": [
+    {
+      "name": "test_fixture_reference.sql",
+      "sha256": "6038bac3690d0a18422406e4c785338dfb1509b01e0ff208773d31c634bd8930",
+      "bytes": 2802
+    },
+    {
+      "name": "test_fixture_reference.json",
+      "sha256": "77444e680381cf724c1d54eb43237646a5fe5dfa40ddbee8c86cd312a42a56f9",
+      "bytes": 3079
+    },
+    {
+      "name": "test_fixture_content.sql",
+      "sha256": "a60db0e4b8fd47f1c6fa334323f6aacd6a662d426d3308edd206179b1f24e1d9",
+      "bytes": 32009
+    },
+    {
+      "name": "test_fixture_content.json",
+      "sha256": "ee9c576476c131aefc4b0b44bd52e50b734c9e1abe13ff136371eac49e3b3063",
+      "bytes": 39825
+    },
+    {
+      "name": "test_fixture_assets.sql",
+      "sha256": "89e4d8374302a3f7652c48dd5251e09bb02c29b7a77116678c6b1422686094f5",
+      "bytes": 3776
+    },
+    {
+      "name": "test_fixture_assets.json",
+      "sha256": "7a5b074ca36b6574f7fc5791fd86592bc27fafbc13ea7810c9298f7337066b72",
+      "bytes": 4358
+    }
+  ]
+}
