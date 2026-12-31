@@ -1,22 +1,32 @@
-name: CI Bootstrap
+name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-bootstrap-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  linux-bootstrap:
-    name: Linux bootstrap
+  # ---------------------------------------------------------------------------
+  # Linux: full gate set (P0S1-W1-002 §六.1 / §六.2 / §六.5)
+  # ---------------------------------------------------------------------------
+  linux:
+    name: Linux
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout (full history for origin/main baselines)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch origin/main for migration and gate baselines
+        run: git fetch origin main:refs/remotes/origin/main
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -30,10 +40,20 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@1.101.0
-        with:
-          components: rustfmt, clippy
+      - name: Migration checksum and numbering check
+        run: pnpm ci:migrations
+
+      - name: Setup Rust (reads rust-toolchain.toml)
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          if [ -z "$toolchain" ]; then echo "rust-toolchain.toml has no channel" >&2; exit 1; fi
+          rustup toolchain install "$toolchain" --profile minimal --component rustfmt --component clippy
+          rustup override set "$toolchain"
+          rustc --version
+          cargo fmt --version
+          cargo clippy --version
 
       - name: Cache Rust
         uses: Swatinem/rust-cache@v2
@@ -66,3 +86,64 @@ jobs:
 
       - name: Frontend build
         run: pnpm build
+
+      - name: Bindings consistency (regenerate and require empty diff)
+        run: pnpm bindings:check
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Dependency audit (Rust, cargo audit)
+        run: cargo audit
+
+      - name: Dependency audit (frontend, high severity blocks)
+        run: pnpm audit --audit-level=high
+
+  # ---------------------------------------------------------------------------
+  # Windows: Rust tests + Tauri build (no bundling, no code signing)
+  # ---------------------------------------------------------------------------
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Setup Rust (reads rust-toolchain.toml)
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          if [ -z "$toolchain" ]; then echo "rust-toolchain.toml has no channel" >&2; exit 1; fi
+          rustup toolchain install "$toolchain" --profile minimal --component rustfmt --component clippy
+          rustup override set "$toolchain"
+          rustc --version
+          cargo fmt --version
+          cargo clippy --version
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Rust test
+        run: cargo test
+
+      - name: Frontend build (Tauri frontendDist)
+        run: pnpm build
+
+      - name: Tauri build (release, no bundle, no signing)
+        run: cargo build --release -p creator-desktop

@@ -69,7 +69,10 @@ Creator OS 是面向内容团队的创作操作系统；本仓库包含团队协
 | `pnpm test` | 前端单测（Vitest）；W1-001 仅搭工具链，暂无前端业务测试（`--passWithNoTests`） |
 | `pnpm test:e2e` / `pnpm screenshot` | 运行 `scripts/screenshot.mjs`（Playwright 占位，支持 `baseURL` 环境变量，输出 1280×720 与 1440×900 两张图到 `screenshots/`） |
 | `pnpm bindings:generate` | 运行 `export_bindings`，生成 `apps/desktop/src/ipc/bindings.ts` |
-| `pnpm bindings:check` | 重新生成绑定并执行 `git diff --exit-code -- apps/desktop/src/ipc/bindings.ts`（由 W1-002 接入 CI） |
+| `pnpm bindings:check` | 重新生成绑定并执行 `git diff --exit-code -- apps/desktop/src/ipc/bindings.ts`（CI Linux job 必跑；改了 Rust 命令/DTO 未重生成绑定即失败） |
+| `pnpm ci:migrations` | 迁移 checksum / 编号校验（`scripts/check-migrations.mjs`，以 `origin/main` 已合入迁移为基线，fail-closed；CI 必跑） |
+| `pnpm gate` | PR 门禁检查（`scripts/check-gate.mjs`：正文固定 7 行、放行令/批准文件以 base main 树为准、diff 白名单；CI job `gate` 执行） |
+| `pnpm gate:self-test` | `gate` 内置正反用例（临时 git 仓库真实执行，正例退出码 0、反例非零） |
 
 ### 启动、测试与构建
 
@@ -78,7 +81,35 @@ Creator OS 是面向内容团队的创作操作系统；本仓库包含团队协
 - 前端检查：`pnpm typecheck`、`pnpm test`、`pnpm build`。
 - Rust 检查：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`。
 - 开发与构建环境约定：代码只在本地 Ubuntu Server 编写并 push 到 GitHub；编译、测试、构建只在 GitHub Actions 执行，本地不编译、不以本地输出作为验收依据。
-- CI：`.github/workflows/ci.yml` 为 W1-001 最小 Linux bootstrap job（PR 触发：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`、`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`、`pnpm build`）；Windows job、`gate`、迁移/绑定校验由 W1-002 扩展。
+
+### CI 门禁命令（`.github/workflows/ci.yml` + `.github/workflows/gate.yml`，W1-002 扩展）
+
+- `ci.yml`（workflow `CI`）：触发 `pull_request`（opened/synchronize/reopened 默认类型）与 `push` 到 `main`，跑 `Linux`、`Windows` 两个 job。
+- `gate.yml`（workflow `Gate`）：触发 `pull_request` 的 `opened / synchronize / reopened / edited / ready_for_review`，只跑 `gate` 一个 job。加 `edited` 是因为 PR 正文的「固定 commit」要在 push 之后更新，正文编辑只触发 `gate` 重跑、不会重复跑 Linux/Windows。
+
+全部 job 失败即红（无 `continue-on-error`、无 `|| true`、无门禁步骤被条件跳过）：
+
+| job（检查名） | 工作流 / 运行环境 | 实际执行的命令 |
+|-|-|-|
+| `Linux` | `ci.yml` / `ubuntu-latest` | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `pnpm ci:migrations` → `pnpm install --frozen-lockfile` → `cargo fmt --check` → `cargo clippy --all-targets -- -D warnings` → `cargo test` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm bindings:check` → `cargo install cargo-audit --locked` + `cargo audit` → `pnpm audit --audit-level=high`（高危阻断） |
+| `Windows` | `ci.yml` / `windows-latest` | `pnpm install --frozen-lockfile` → `cargo test` → `pnpm build` → `cargo build --release -p creator-desktop`（Tauri 构建；不打包、不签名） |
+| `gate` | `gate.yml` / `ubuntu-latest`（仅 `pull_request` 及其编辑事件） | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `node scripts/check-gate.mjs`（正文取自 `github.event.pull_request.body`，head 取自 `github.event.pull_request.head.sha`） |
+
+- 工具链：Node 版本读 `.nvmrc`（`22.24.0`），pnpm 固定 `12.31.0` 并启用 pnpm store 缓存，Rust 工具链读 `rust-toolchain.toml`（`1.101.0`，含 `rustfmt`/`clippy`）并启用 Rust 缓存；Windows runner 使用系统自带的 MSVC 构建工具与 WebView2 运行时。
+- 迁移校验（`scripts/check-migrations.mjs`，fail-closed）：取不到 `origin/main` 直接失败；已合入迁移被修改/删除（blob SHA-256 不一致）失败；新迁移文件名必须命中契约 §3.2.3.1 固定清单；`0001–0099` 与 `0100–0199` 两个号段各自内部连续递增，跨号段不算跳号；逐文件输出 `OK/FAIL` 行，失败非零退出。
+- 绑定一致性：`pnpm bindings:check` 重新运行 `export_bindings` 后 `git diff --exit-code -- apps/desktop/src/ipc/bindings.ts`，改动 Rust 命令/DTO 却未提交重生成的绑定即失败。
+- `gate`（`scripts/check-gate.mjs`，fail-closed）：① PR 正文必须是固定 7 行字段（放行令 / 任务卡 / W0 批准文件 / 基准 commit / 固定 commit / 改动白名单核对 / 转交），缺任一、值为空、出现多余行、`固定 commit` 不等于 PR head 均失败；② 放行令文件（`team/W0-项目经理/decisions/*放行令-R{NN}-*.md`）与 W0 批准文件路径以 PR base（`origin/main`）树为准存在，文档 PR 批准前可写“待 W0 审批（依据放行令 Rxx）”，开发 PR 必须给出 base 树中已存在的 W0 批准文件路径；③ diff 白名单：开发 PR 解析任务卡 `## 三、允许修改路径白名单` 表第 1 列全部反引号路径（反引号外只允许空白/分隔符，出现中文或其他说明即解析失败；仅允许精确路径、`path/**`、`path/<dir>/*`），另允许本窗口 `team/<窗口>/feedback/<task_id>.md` 与 `team/<窗口>/notes/**`；文档 PR 按放行令“产出路径”解析；④ 任一项取不到或解析失败一律非零退出并输出缺失字段/越界文件/解析错误清单。本地可用 `pnpm gate:self-test` 跑正反用例。
+- 首次运行 `scripts/check-gate.mjs` 的 PR 若报错，按输出的问题清单修正 PR 正文或范围；门禁不放宽。
+
+### 仓库设置说明（需用户或 W13 在 GitHub 仓库设置中完成）
+
+以下为 GitHub 仓库侧配置，**不由代码修改、不假设已配置**，须由用户或 W13 在 `xiaoxiaosail/creator-os` 的仓库设置中完成：
+
+1. **保护 `main` 分支**（Settings → Branches / Rulesets）：启用分支保护规则，要求合并前必须通过 Pull Request，禁止直接 push。
+2. **把 `gate` 设为必需状态检查（required status check）**：在 `main` 的分支保护/规则集中勾选 “Require status checks to pass before merging”，搜索并添加检查名 **`gate`**（与 `.github/workflows/gate.yml` 中 job 名 `gate` 完全一致）。建议同时把 `Linux`、`Windows` 设为必需检查。
+3. 检查名来自 GitHub Actions job 名；若以后重命名 job 必须同步更新分支保护里的必需检查，否则会变成“永远等待”的检查。
+4. 本仓库的 CI 不需要额外 secret（`GITHUB_TOKEN` 由 Actions 自动提供，`permissions: contents: read` 即可）；`cargo audit` / `pnpm audit` 走公共漏洞库，无需配置凭证。
+5. 自动化上线前，`gate` 的同等校验由 W13 按《流程硬门禁规则》§六 人工执行；上线后以 `gate` 检查结果为准。若 `gate` 尚未设为必需检查，W13 合并前仍须人工确认 `gate` 绿。
 
 ### 分支与提交约定
 
