@@ -1,6 +1,7 @@
 # 完成反馈 {task_id}
 
-> **窗口：** W{n} {角色}　　**分支 / PR：** {branch} / {pr_url}　　**更新时间：** {YYYY-MM-DD HH:mm}
+> **窗口：** W{n} {角色}　　**波次 / 任务键：** {P0-S1 / A}　　**提示词版本：** {v1}
+> **分支 / Commit / PR：** {branch} / {commit} / {pr_url}　　**更新时间：** {YYYY-MM-DD HH:mm}
 > **状态：** 进行中 / 已提交 PR / 待审核 / 修改中 / 已通过 / 阻塞
 
 ## 1. 本次完成了什么
@@ -40,3 +41,25 @@
 ## 7. 下一步
 
 - {等待审核 / 需要 W14 修复 / 需要 W15 疑难支持 / 已可合并}
+
+## 8. 调度台回执摘要（供人工粘贴/导入调度台识别）
+
+> 本块为运行态回执的结构化摘要，正式完成结果仍以本文件、PR 与仓库 `main` 为准；字段含义见 `docs/23-开发调度台规范-DISPATCH_CONSOLE-V1.0.md` 第 5.4 节。
+
+```json
+{
+  "task_id": "{task_id}",
+  "wave_id": "{P0-S1}",
+  "prompt_version": 1,
+  "window_label": "W{n}",
+  "status": "completed | partial | blocked",
+  "branch": "{branch}",
+  "commit": "{commit}",
+  "pr": "{pr_url}",
+  "summary": "{一句话完成情况}",
+  "tests": [{"command": "{command}", "result": "pass | fail", "summary": "{关键输出摘要}"}],
+  "deviations": [],
+  "todos": [],
+  "blockers": []
+}
+```
