@@ -3377,14 +3377,16 @@ Provider 的 API Base URL 不是秘密，但可能含租户信息；日志输出
 - `target_object_type` TEXT
 - `target_object_id` UUID NULL
 - `proposed_change_reference` TEXT NULL
-- `approval_status` TEXT（枚举：pending、approved、rejected、expired、cancelled；仅 approved 且未过期、且拟执行内容未变化时有效）
+- `approval_status` TEXT（枚举：pending、approved、rejected、expired、cancelled、destroyed；仅 approved 且拟执行内容未变化时有效；expired 仅表示内容或目标版本变化导致失效；destroyed 仅保留最小审计元数据）
 - `approver_id` UUID NULL
 - `approval_comment` TEXT NULL
+- `approval_date` TEXT（本地日历日 YYYY-MM-DD；今日 / 历史分组依据）
+- `reviewed_at` UTC NULL
 - `approved_at` UTC NULL
-- `expires_at` UTC NULL
+- `destroyed_at` UTC NULL
 - `created_at`
 
-审批必须绑定具体任务执行及拟执行操作；审批通过后若拟执行内容发生变化，原审批失效并重新审批。发布、删除、覆盖、批量写入等高风险操作必须人工确认。
+审批必须绑定具体任务执行及拟执行操作；审批通过后若拟执行内容发生变化，原审批失效并重新审批。审批记录按 `approval_date` 与当前本地日期分为今日审批记录与历史审批记录，日期变更自动归入历史；历史中 `approval_status = pending` 且 `reviewed_at IS NULL` 的记录在 `approval_date` + 8 天 00:00 自动销毁（状态置 destroyed，清空载荷，仅保留最小元数据）。发布、删除、覆盖、批量写入等高风险操作必须人工确认。
 
 #### `ai_task_approvals`
 

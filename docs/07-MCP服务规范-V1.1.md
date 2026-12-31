@@ -94,7 +94,7 @@ MCP 调用链路：外部客户端 → MCP Server（tools/call 或 resources/rea
 ## 3.1 命名规范
 
 - 工具名：全小写 snake_case，格式为“域_动词”，全局唯一，如 project_query、script_save、ai_task_claim。
-- 资源 URI：creator://<资源类型>/<标识>，只读；URI 模板在资源清单中声明。
+- 资源 URI：`creator://<资源类型>/<标识>`，只读；URI 模板在资源清单中声明。
 - Prompt 名：全小写 snake_case 场景名，如 topic_research、copywriting、video_review。
 - 错误码：全大写 snake_case，与 application 错误码一致，如 VALIDATION_FAILED、APPROVAL_REQUIRED。
 
@@ -165,7 +165,7 @@ MCP 调用链路：外部客户端 → MCP Server（tools/call 或 resources/rea
 
 | 级别 | 含义 | 允许的能力 | 记录要求 |
 |-|-|-|-|
-| read | 只读查询 | 查询项目、选题、素材、研究报告、AI 任务等 | 写 audit_logs（action=mcp.tool.<name>） |
+| read | 只读查询 | 查询项目、选题、素材、研究报告、AI 任务等 | 写 audit_logs（action=`mcp.tool.<name>`） |
 | write | 业务写入或创建任务 | 创建项目、选题、研究任务、保存脚本、创建分镜、执行评分 / 预测、录入发布数据、提交 AI 任务结果等 | 写 ai_tasks、ai_task_runs / steps、ai_tool_calls、audit_logs；必要时 ai_task_artifacts |
 | high_risk | 高风险写入 | 覆盖现有文案、修改已发布内容的历史记录、变更或覆盖已确认的分镜关键数据、修改评分模型权重、修改预测模型参数、删除重要资料、执行发布相关操作、批量写入等（本版 17 个工具按当前语义均不触发 high_risk；若业务设置将某工具动作纳入高风险，则按 high_risk 处理） | 必须执行前审批（ai_approvals），通过后才可执行，并写审计 |
 
@@ -195,9 +195,9 @@ MCP 调用链路：外部客户端 → MCP Server（tools/call 或 resources/rea
 
 | 调用类型 | 记录位置 | 关键内容 |
 |-|-|-|
-| read 工具 | audit_logs | actor_source=ai_mcp、action=mcp.tool.<name>、object_type / object_id（可解析时）、result_code、correlation_id、耗时 |
+| read 工具 | audit_logs | actor_source=ai_mcp、action=`mcp.tool.<name>`、object_type / object_id（可解析时）、result_code、correlation_id、耗时 |
 | write 工具 | ai_tasks、ai_task_runs、ai_task_steps、ai_tool_calls、audit_logs | client_id、connection_type=external_mcp、工具名与版本、参数摘要、结果摘要、执行状态、错误码 |
-| high_risk 工具 | 以上 + ai_approvals | approval_id、拟变更内容引用与哈希、审批人、审批时间、有效期 |
+| high_risk 工具 | 以上 + ai_approvals | approval_id、拟变更内容引用与哈希、审批人、审批日期（approval_date）、所属分组（今日 / 历史）与是否已审核 |
 | 资源读取 | audit_logs | resource uri、result_code、correlation_id |
 
 ai_tool_calls 不记录 API Key、密码、完整敏感参数与未脱敏的客户信息；完整参数如需保存，进入受控审计存储并设定保留策略。
@@ -226,7 +226,7 @@ ai_tool_calls 不记录 API Key、密码、完整敏感参数与未脱敏的客�
 
 ## 4.2 AI 任务协作工具（为交互逻辑 8.3 的 MCP 交接补充）
 
-UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端领取 → 执行中 → 返回结果 → 待审核”的任务交接；PRD 14.2 的业务工具不能单独完成这一流程。本规范补充 4 个任务协作工具，与业务工具共同构成 V1.1 工具集（共 17 个）。
+UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端领取 → 执行中 → 返回结果 → 待审核”的任务交接；PRD 14.2 的 13 个业务工具不能单独完成这一流程。经评估，本规范将 4 个任务协作工具纳入 V1.1 工具冻结清单，与业务工具共同构成 V1.1 工具集（共 17 个）；冻结后新增、改名或改参按 3.8 版本规则处理。
 
 | 序号 | 工具名 | 中文名 | 级别 | 用途 |
 |-|-|-|-|-|
@@ -234,6 +234,13 @@ UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端�
 | 15 | ai_task_get | 查看 AI 任务详情 | read | 读取任务摘要、上下文资源、可用工具与输出要求 |
 | 16 | ai_task_claim | 领取 AI 任务 | write | 领取任务并创建一次 ai_task_run |
 | 17 | ai_task_submit_result | 提交 AI 任务结果 | write | 提交产出物或状态（succeeded / waiting_input / failed） |
+
+冻结评估结论：
+
+- **必要性：** 13 个业务工具只能读写业务对象，无法让外部客户端发现任务、领取任务、回传结果；缺少这 4 个工具，交互逻辑 8.3 的 MCP 交接无法实现。
+- **风险可控：** 4 个工具只操作 connection_type=external_mcp 的任务，不直接写业务表；权限仅为 read / write，无 high_risk；提交结果只写入 ai_task_artifacts 并进入 pending_review，由用户审核后才可能写回业务。
+- **语义稳定：** 任务协作语义与具体 AI 客户端无关，不绑定特定厂商；后续扩展只通过兼容字段与版本规则处理。
+- **冻结结论：** 全部纳入，正式冻结清单 = 13 个业务工具 + 4 个任务协作工具 = 17 个。
 
 ## 4.3 工具扩展示例与限制
 
@@ -357,7 +364,7 @@ UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端�
 - 权限级别：read。
 - 输入：task_status（可选）；task_type（可选）；project_id（可选）；page；page_size。
 - 输出：items[]（id、task_name、task_type、task_status、source_module、related_project_id、created_at、updated_at）；total；page；page_size。
-- 行为：只返回 connection_type=external_mcp 且对当前客户端可见的任务；默认按 updated_at 倒序；不返回其他客户端或直接 API 通道的任务。
+- 行为：只返回 connection_type=external_mcp 且对当前客户端可见的任务：①尚未被领取的 submitted 任务（assigned_client_id 为空，所有已连接客户端可见）；②已分配给当前客户端的任务（assigned_client_id 为当前客户端）。pending_submit（用户尚未确认提交）不返回；其他客户端已领取的任务不返回；直接 API 通道任务不返回。默认按 updated_at 倒序。
 - 错误码：VALIDATION_FAILED、PERMISSION_DENIED、INTERNAL_ERROR。
 
 ## 5.15 ai_task_get（查看 AI 任务详情）
@@ -365,7 +372,7 @@ UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端�
 - 权限级别：read。
 - 输入：ai_task_id（必填）。
 - 输出：id、task_name、task_type、task_status、source_module、source_object_type、source_object_id、related_project_id、input_summary、context_resources（资源 URI 列表）、allowed_tools（工具名列表）、output_requirements、latest_run（run_number、execution_status）、created_at。
-- 行为：用于解析“任务引用”；返回上下文摘要与资源入口，不内联未授权的大对象；任务不存在或当前客户端不可见返回 NOT_FOUND。
+- 行为：用于解析“任务引用”；返回上下文摘要与资源入口，不内联未授权的大对象；可见范围与 ai_task_list 一致（未领取的 submitted 任务或已分配给当前客户端的任务）；任务不存在或当前客户端不可见返回 NOT_FOUND。
 - 错误码：VALIDATION_FAILED、NOT_FOUND、PERMISSION_DENIED、INTERNAL_ERROR。
 
 ## 5.16 ai_task_claim（领取 AI 任务）
@@ -373,7 +380,7 @@ UI/UX 与交互逻辑规范要求 MCP 通道支持“等待外部 AI 客户端�
 - 权限级别：write。
 - 输入：ai_task_id（必填）；idempotency_key（可选）。
 - 输出：ai_task_id、run_id、run_number、execution_status、claimed_at。
-- 行为：仅允许 pending_submit → submitted 由用户完成、submitted → running 由客户端领取的合法迁移；使用乐观更新，同一任务只能被一个客户端领取；创建 ai_task_run 并在 connection_snapshot_json 记录 client_id、transport、claimed_at；重复领取返回已有 run（同一客户端、幂等）或 CONFLICT（被其他客户端领取）。
+- 行为：仅允许 pending_submit → submitted 由用户完成、submitted → running 由客户端领取的合法迁移；只能领取 assigned_client_id 为空或等于当前客户端的 submitted 任务；使用乐观更新，同一任务只能被一个客户端领取，领取后 assigned_client_id 记为当前客户端；创建 ai_task_run 并在 connection_snapshot_json 记录 client_id、transport、claimed_at；重复领取返回已有 run（同一客户端、幂等）或 CONFLICT（被其他客户端领取）。
 - 错误码：VALIDATION_FAILED、NOT_FOUND、CONFLICT、PRECONDITION_FAILED、INTERNAL_ERROR。
 
 ## 5.17 ai_task_submit_result（提交 AI 任务结果）
@@ -458,7 +465,7 @@ Prompts 提供标准任务模板，外部 AI 客户端可直接取用；模板�
 4. 输入 Schema 校验：类型、必填、范围、长度。
 5. 对象级校验：目标对象存在、未删除、属于允许访问的范围。
 6. 业务前置条件：状态机允许、版本一致、数据充足。
-7. high_risk 操作：校验 approval_id 的审批状态、有效期、拟变更内容哈希；不满足 → APPROVAL_REQUIRED。
+7. high_risk 操作：校验 approval_id 对应审批记录存在且未被销毁、approval_status 为 approved、拟变更内容哈希一致；审批不按时间过期（今日 / 历史分组仅用于展示与 7 天未审核自动销毁）；不满足 → APPROVAL_REQUIRED。
 8. 调用 application 服务执行；写 audit_logs 与 ai_tool_calls 等记录；返回结果。
 
 ## 8.2 审批衔接
@@ -499,7 +506,7 @@ Prompts 提供标准任务模板，外部 AI 客户端可直接取用；模板�
 | 任务步骤 | ai_task_steps | 步骤推进 | ai_task_run_id、step_number；step_status；error_code |
 | 产出物 | ai_task_artifacts | 提交结果 / 生成报告 | ai_task_run_id；artifact_type；artifact_reference；review_status |
 | 工具调用 | ai_tool_calls | write / 任务协作工具调用 | ai_task_run_id；tool_name；tool_source=mcp；tool_definition_version；call_status |
-| 审批 | ai_approvals | high_risk 工具执行前 | task_id；task_run_id；approval_status；expires_at；proposed_change_reference |
+| 审批 | ai_approvals | high_risk 工具执行前 | task_id；task_run_id；approval_status；approval_date；reviewed_at；destroyed_at；proposed_change_reference |
 | 审计 | audit_logs | read / write / 资源读取 | actor_source=ai_mcp；action；result_code；correlation_id；request_id |
 
 ## 9.2 状态流转
@@ -508,7 +515,7 @@ Prompts 提供标准任务模板，外部 AI 客户端可直接取用；模板�
 - ai_task_runs.execution_status：pending、running、waiting_input、succeeded、failed、cancelled。
 - ai_task_steps.step_status：pending、running、succeeded、failed、skipped、cancelled。
 - ai_task_artifacts.review_status：pending、accepted、partial_accepted、rejected。
-- ai_approvals.approval_status：pending、approved、rejected、expired、cancelled（仅 approved 且未过期且拟执行内容未变化时有效）。
+- ai_approvals.approval_status：pending、approved、rejected、expired、cancelled、destroyed（仅 approved 且拟执行内容未变化时有效；expired 仅表示内容或目标版本变化失效；历史中超过 7 天未审核的记录由系统置为 destroyed）。
 
 ## 9.3 任务交接流程（MCP 通道）
 
@@ -540,7 +547,6 @@ Prompts 提供标准任务模板，外部 AI 客户端可直接取用；模板�
 ## 10.2 待确认事项
 
 - 目标客户端（豆包、WorkBuddy 等）对 MCP 协议版本、传输方式、Resources / Prompts 支持的实际范围，需按 PRD T03 逐一实测后回填兼容矩阵。
-- 4 个 ai_task\_\* 任务协作工具为落实交互逻辑 8.3 的补充，需用户确认后纳入工具冻结清单。
 - 工具名与中文名映射表为 V1.1 初稿，联调后如需调整，按 3.8 版本规则处理。
 - HTTP 端口、令牌策略与局域网访问开关的默认值，待安全评审后确定。
 - 限流默认值与 page_size 上限待压测后确定，当前值为建议初始值。

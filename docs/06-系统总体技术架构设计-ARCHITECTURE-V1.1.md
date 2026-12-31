@@ -265,7 +265,7 @@ creator-os/
 ## 4.3 IPC 接口层
 
 1. **类型化绑定：** 使用 tauri-specta 从 Rust command 生成 TypeScript 类型与调用函数；前端不使用 any 手写 command 字符串。
-2. **统一入口：** src/ipc/<domain>.ts 是唯一 invoke 位置；组件只调用 IPC 层暴露的 hooks 或函数。
+2. **统一入口：** `src/ipc/<domain>.ts` 是唯一 invoke 位置；组件只调用 IPC 层暴露的 hooks 或函数。
 3. **命令约定：** 一个 command 对应一个用例；入参与返回值为 DTO，不直接暴露领域模型或数据库行。
 4. **错误模型：** Rust 错误统一序列化为 { code, message, details?, trace_id }；错误码稳定、可翻译；不向前端返回堆栈或敏感信息。
 5. **长任务：** command 立即返回 task_id 或 job_id，不阻塞等待；进度通过 Channel 或事件推送，状态以数据库记录为准。
@@ -543,10 +543,10 @@ pub trait AiProvider: Send + Sync {
 
 ## 8.7 AI 操作审批与权限
 
-- 区分两个审批概念：ai_task_approvals 用于产出物审核（pending、accepted、partial_accepted、rejected）；ai_approvals 用于执行前操作审批（pending、approved、rejected、expired、cancelled）。
+- 区分两个审批概念：ai_task_approvals 用于产出物审核（pending、accepted、partial_accepted、rejected）；ai_approvals 用于执行前操作审批（pending、approved、rejected、expired、cancelled、destroyed）。
 - 高风险操作（执行前必须审批）：覆盖现有文案、修改已发布内容的历史记录、创建或修改分镜关键数据、修改评分模型权重、修改预测模型参数、删除重要资料、执行发布相关操作、批量写入与其他不可逆操作。
-- 审批绑定 task_id、task_run_id、operation_type、target_object_type、target_object_id、proposed_change_reference、expires_at；审批通过后拟执行内容发生变化则原审批失效并重新审批。
-- 执行时校验：审批状态为 approved 且未过期、拟执行内容哈希一致、当前用户具备操作权限；审批通过不豁免格式与业务规则校验。
+- 审批绑定 task_id、task_run_id、operation_type、target_object_type、target_object_id、proposed_change_reference 与审批日期 approval_date；审批通过后拟执行内容发生变化则原审批失效并重新审批；审批记录按本地日期归属今日 / 历史，跨日自动流转，历史中超过 7 天未审核的记录自动销毁。
+- 执行时校验：审批记录未被销毁、状态为 approved、拟执行内容哈希一致、当前用户具备操作权限；审批不按时间过期；审批通过不豁免格式与业务规则校验。
 - 低风险操作在用户授权后可自动执行（如创建普通任务、新增资料记录、添加标签、生成草稿），但仍写审计与任务记录。
 - AI 主体与用户主体区分：审计记录 actor_source（user / ai_mcp / ai_direct_api / system）；MCP 与直接 API 没有本地用户会话时按 AI 代理身份审计。
 

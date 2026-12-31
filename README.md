@@ -56,14 +56,20 @@ Creator OS 是一个面向个人内容创作者与小型内容团队的 **本地
 - 里程碑：M0 契约冻结与脚手架 → M1 平台底座与数据层 → M2 内容生产主链路 → M3 P0 验收 → M4 P1 决策引擎与分析线 → M5 P1 AI 平台完善 → M6 稳定化与发布。
 - 仓库结构、任务卡模板、员工开工指令模板、质量门禁 DoD、迁移编号分配均在 DEVELOPMENT_PLAN 中给出。
 
-## 待确认事项
+## 已确认决策（2026-12-31）
 
-1. GitHub 仓库名与公开性已按 `xiaoxiaosail/creator-os`（公开）落地；如后续更名或迁移请同步更新。
-2. MCP_SPEC 中新增的 4 个 `ai_task_*` 工具（`ai_task_list` / `ai_task_get` / `ai_task_claim` / `ai_task_submit_result`）是否纳入工具冻结清单。
-3. 富文本 / Markdown 编辑器选型（PRD T11）。
-4. AI 操作审批有效期默认值（单条 24h、批量 12h）与 MCP 限流默认值。
-5. CI 是否启用 Windows runner、Windows 代码签名证书与自动更新机制。
-6. 手机端技术形态（Tauri Mobile / 独立轻量客户端）在 P2 前评估（PRD T06）。
+1. **MCP 工具冻结：** 4 个 `ai_task_*` 任务协作工具（`ai_task_list` / `ai_task_get` / `ai_task_claim` / `ai_task_submit_result`）经评估全部纳入 V1.1 工具冻结清单，与 13 个业务工具合计 17 个；它们只操作 `external_mcp` 任务、不直接写业务表、无 `high_risk` 权限。
+2. **文案编辑器：** 采用富文本编辑器（PRD T11 关闭）。
+3. **审批记录生命周期：** 取消单条 24 小时 / 批量 12 小时有效期，改为“今日审批记录 / 历史审批记录”；本地日期变更（00:00）自动将原今日记录流转到历史审批记录；历史中超过 7 天未进行任何审核的记录自动销毁（`approval_date` + 8 天 00:00，清空载荷、仅保留最小审计元数据）。已审核记录跨日保留，不再按时间过期。
+4. **CI 与发布：** 启用 GitHub Actions Windows runner；后续做 Windows 代码签名。
+5. **仓库：** `xiaoxiaosail/creator-os` 公开仓库，包含全部文档与后续代码。
+
+## 仍待确认
+
+1. P0 员工窗口数量：推荐 6 个（W1、W2、W3、W4、W5、W8）；如希望更少窗口可由 W1 / W4 兼线（工期拉长），如希望更多可先拆 W5。
+2. MCP 限流默认值与 `page_size` 上限（待压测后回填）。
+3. Windows 代码签名证书、签名服务与自动更新机制在 M6 发布前确定。
+4. 手机端技术形态（Tauri Mobile / 独立轻量客户端）在 P2 前评估（PRD T06）。
 
 ## 说明
 
