@@ -82,15 +82,18 @@ Creator OS 是面向内容团队的创作操作系统；本仓库包含团队协
 - Rust 检查：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`。
 - 开发与构建环境约定：代码只在本地 Ubuntu Server 编写并 push 到 GitHub；编译、测试、构建只在 GitHub Actions 执行，本地不编译、不以本地输出作为验收依据。
 
-### CI 门禁命令（`.github/workflows/ci.yml`，W1-002 扩展）
+### CI 门禁命令（`.github/workflows/ci.yml` + `.github/workflows/gate.yml`，W1-002 扩展）
 
-触发：`pull_request` 与 `push` 到 `main`。三个 job，失败即红（无 `continue-on-error`、无 `|| true`、门禁步骤无条件跳过）：
+- `ci.yml`（workflow `CI`）：触发 `pull_request`（opened/synchronize/reopened 默认类型）与 `push` 到 `main`，跑 `Linux`、`Windows` 两个 job。
+- `gate.yml`（workflow `Gate`）：触发 `pull_request` 的 `opened / synchronize / reopened / edited / ready_for_review`，只跑 `gate` 一个 job。加 `edited` 是因为 PR 正文的「固定 commit」要在 push 之后更新，正文编辑只触发 `gate` 重跑、不会重复跑 Linux/Windows。
 
-| job（检查名） | 运行环境 | 实际执行的命令 |
+全部 job 失败即红（无 `continue-on-error`、无 `|| true`、无门禁步骤被条件跳过）：
+
+| job（检查名） | 工作流 / 运行环境 | 实际执行的命令 |
 |-|-|-|
-| `Linux` | `ubuntu-latest` | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `pnpm ci:migrations` → `pnpm install --frozen-lockfile` → `cargo fmt --check` → `cargo clippy --all-targets -- -D warnings` → `cargo test` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm bindings:check` → `cargo install cargo-audit --locked` + `cargo audit` → `pnpm audit --audit-level=high`（高危阻断） |
-| `Windows` | `windows-latest` | `pnpm install --frozen-lockfile` → `cargo test` → `pnpm build` → `cargo build --release -p creator-desktop`（Tauri 构建；不打包、不签名） |
-| `gate` | `ubuntu-latest`（仅 `pull_request`） | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `node scripts/check-gate.mjs` |
+| `Linux` | `ci.yml` / `ubuntu-latest` | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `pnpm ci:migrations` → `pnpm install --frozen-lockfile` → `cargo fmt --check` → `cargo clippy --all-targets -- -D warnings` → `cargo test` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm bindings:check` → `cargo install cargo-audit --locked` + `cargo audit` → `pnpm audit --audit-level=high`（高危阻断） |
+| `Windows` | `ci.yml` / `windows-latest` | `pnpm install --frozen-lockfile` → `cargo test` → `pnpm build` → `cargo build --release -p creator-desktop`（Tauri 构建；不打包、不签名） |
+| `gate` | `gate.yml` / `ubuntu-latest`（仅 `pull_request` 及其编辑事件） | `actions/checkout`（`fetch-depth: 0`）→ `git fetch origin main:refs/remotes/origin/main` → `node scripts/check-gate.mjs`（正文取自 `github.event.pull_request.body`，head 取自 `github.event.pull_request.head.sha`） |
 
 - 工具链：Node 版本读 `.nvmrc`（`22.24.0`），pnpm 固定 `12.31.0` 并启用 pnpm store 缓存，Rust 工具链读 `rust-toolchain.toml`（`1.101.0`，含 `rustfmt`/`clippy`）并启用 Rust 缓存；Windows runner 使用系统自带的 MSVC 构建工具与 WebView2 运行时。
 - 迁移校验（`scripts/check-migrations.mjs`，fail-closed）：取不到 `origin/main` 直接失败；已合入迁移被修改/删除（blob SHA-256 不一致）失败；新迁移文件名必须命中契约 §3.2.3.1 固定清单；`0001–0099` 与 `0100–0199` 两个号段各自内部连续递增，跨号段不算跳号；逐文件输出 `OK/FAIL` 行，失败非零退出。
@@ -103,7 +106,7 @@ Creator OS 是面向内容团队的创作操作系统；本仓库包含团队协
 以下为 GitHub 仓库侧配置，**不由代码修改、不假设已配置**，须由用户或 W13 在 `xiaoxiaosail/creator-os` 的仓库设置中完成：
 
 1. **保护 `main` 分支**（Settings → Branches / Rulesets）：启用分支保护规则，要求合并前必须通过 Pull Request，禁止直接 push。
-2. **把 `gate` 设为必需状态检查（required status check）**：在 `main` 的分支保护/规则集中勾选 “Require status checks to pass before merging”，搜索并添加检查名 **`gate`**（与 `.github/workflows/ci.yml` 中 job 名 `gate` 完全一致）。建议同时把 `Linux`、`Windows` 设为必需检查。
+2. **把 `gate` 设为必需状态检查（required status check）**：在 `main` 的分支保护/规则集中勾选 “Require status checks to pass before merging”，搜索并添加检查名 **`gate`**（与 `.github/workflows/gate.yml` 中 job 名 `gate` 完全一致）。建议同时把 `Linux`、`Windows` 设为必需检查。
 3. 检查名来自 GitHub Actions job 名；若以后重命名 job 必须同步更新分支保护里的必需检查，否则会变成“永远等待”的检查。
 4. 本仓库的 CI 不需要额外 secret（`GITHUB_TOKEN` 由 Actions 自动提供，`permissions: contents: read` 即可）；`cargo audit` / `pnpm audit` 走公共漏洞库，无需配置凭证。
 5. 自动化上线前，`gate` 的同等校验由 W13 按《流程硬门禁规则》§六 人工执行；上线后以 `gate` 检查结果为准。若 `gate` 尚未设为必需检查，W13 合并前仍须人工确认 `gate` 绿。

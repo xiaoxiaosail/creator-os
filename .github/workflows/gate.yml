@@ -1,0 +1,45 @@
+name: Gate
+
+# Fail-closed PR gate (P0S1-W1-002 §六.7). The job / required status check name is `gate`.
+#
+# Triggered on pull_request including `edited`: the PR body must carry the final commit SHA
+# (`固定 commit`) and the author updates the body right after pushing, which fires `edited`
+# (and not `synchronize`), so without `edited` the gate would only ever see a stale body.
+# Keeping the gate in its own workflow means body edits re-run only `gate` and never re-run
+# the heavy Linux/Windows jobs; no job in ci.yml is conditionally skipped.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for base tree and diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch origin/main as gate base
+        run: git fetch origin main:refs/remotes/origin/main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Gate check (PR body 7 fields, release order / approval in base tree, diff whitelist)
+        env:
+          GATE_PR_BODY: ${{ github.event.pull_request.body }}
+          GATE_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GATE_BASE_REF: refs/remotes/origin/main
+        run: node scripts/check-gate.mjs
