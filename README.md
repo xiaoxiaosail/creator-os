@@ -5,7 +5,7 @@ Creator OS 是一个面向个人内容创作者与小型内容团队的 **本地
 - **首期运行环境：** Windows 11 桌面端（Tauri 2 + React + TypeScript + Rust + SQLite）
 - **存储架构：** Windows 本地存储 + NAS 混合存储（开发阶段用临时目录模拟）
 - **AI 接入：** 外部 AI 客户端经 MCP（STDIO sidecar / 可选的仅本机或局域网 Streamable HTTP）+ 直接 API（OpenAI 兼容 / Anthropic Messages）
-- **当前状态：** 文档体系（23 份）完成，DEVELOPMENT_PLAN V1.6 已定义 16 角色工作室编制、波次机制与协作 SOP，并同步 DISPATCH_CONSOLE_SPEC V2.0：已实际落地并验证的本地单用户「流程驾驶舱（Flow Monitor）」——流程/节点/前置依赖/负责窗口可配置标签/提示词/一键完成链接，支持新建流程自动生成 PLAN、导入 nodes JSON、并行与汇总/审核/收口解锁、手动操作、导出 JSON 归档；不调用 LLM、不自动推送/决策、不做员工通道/回执（开发协作基础设施，非产品功能）；进入开发准备阶段（尚未开始编码）
+- **当前状态：** 文档体系（23 份）完成，DEVELOPMENT_PLAN V1.6 已定义 16 角色工作室编制、波次机制与协作 SOP，并同步 DISPATCH_CONSOLE_SPEC V2.0：已实际落地并验证的本地单用户「流程驾驶舱（Flow Monitor）」——流程/节点/前置依赖/负责窗口可配置标签/提示词/一键完成链接，支持新建流程自动生成 PLAN、导入 nodes JSON、并行与汇总/审核/收口解锁、手动操作、导出 JSON 归档；不调用 LLM、不自动推送/决策、不提供员工账号或结构化结果校验（开发协作基础设施，非产品功能）；进入开发准备阶段（尚未开始编码）
 
 ## 文档体系（docs/）
 
@@ -63,8 +63,8 @@ Creator OS 是一个面向个人内容创作者与小型内容团队的 **本地
   | 疑难问题专家 | W15 | 按需处理反复失败、架构级、跨模块、性能/安全/数据一致性疑难问题 |
 
 - **P0 启用 14 个窗口：** W0、W9、W1–W5、W8、W10、W11、W12、W13、W14、W15；W6、W7 在 P1 启动时加入。预算/并发受限时，可暂将 W11 与 W12 合为“前端与 UI 审核”1 个窗口。
-- **工作流：** W0 写阶段任务书 `phases/{Mx}.md`（按波次推进时另写 `phases/{wave_id}.md`，登记 `base_commit`/文档版本/契约版本）→ W9 拆任务包并写派发提示词 → W0 审批 → 员工只读“固定提示词 + 任务包 + 点名文件”→ 开工复述 → 开发 → 填 `feedback/{task_id}.md` → W10/W11/W12 只审固定 commit SHA → W13 按合并顺序合并 → W8 独立验收 → W0 签阶段验收。使用 V2 流程驾驶舱时，按“新建流程（填写项目经理安排）→ 复制 PLAN 提示词给任务分配人员 → 任务分配人员返回 nodes JSON → 看板导入节点 → 并行执行 → 汇总 → 审核 → 按需手动添加返工节点 → 收口 → 导出 JSON 归档”推进；节点完成不替代仓库 PR 审核/合并/验收。
-- **开发调度台 V2「流程驾驶舱」（已落地，非产品功能）：** 给操作者一个人用的“流程状态监测 + 提示词分发台”。单用户、本地部署于 Ubuntu VM（`http://192.168.250.2:8787`，systemd 服务 `dispatch-console`，SQLite 数据表 `flows`/`flow_nodes`/`node_events`）；流程如 `P0-S1`，节点含 `key/title/type/assignee/deps/prompt/status/notes`，类型为 `plan/execute/aggregate/review/rework/close/custom`，状态为 `pending/sent/done/blocked` 与动态推导的 `locked`；负责窗口是可配置标签（如任务分配人员、任务汇报人员、审核人员一、开发人员一、调研人员一、排障人员、项目负责人），不绑定固定账号或员工数量；复制提示词会把节点提示词原文 + `/done/{token}` 一键完成链接一起复制，并将 `pending` 自动置 `sent`；完成链接页只有一个「提交已完成」按钮，不要求长回执、不校验证据、重复点击幂等，`locked/blocked` 拒绝完成；新建流程自动生成 PLAN 节点与 nodes JSON 模板，导入 JSON 自动加流程前缀、重复键跳过、非法依赖整批失败；看板每 5 秒轮询、支持手动操作/编辑/删除约束/导出 JSON。不做聊天室/IM/自动推送/自动领取/心跳租约/自动审批/自动触发/自动合并/自动解析审核结论/自动建返工节点，不调用 LLM，不做员工登录或员工 token 通道，当前不含 MCP/CLI 接入。正式任务卡、代码、PR、审核、合并与结果仍以仓库 `main`/PR 为唯一事实源；详见 [`docs/23`](docs/23-开发调度台规范-DISPATCH_CONSOLE-V2.0.md) 与 DEVELOPMENT_PLAN 12.9。
+- **工作流：** W0 写阶段任务书 `phases/{Mx}.md`（按波次推进时另写 `phases/{wave_id}.md`，登记 `base_commit`/文档版本/契约版本）→ W9 拆任务包并写派发提示词 → W0 审批 → 员工只读“固定提示词 + 任务包 + 点名文件”→ 开工复述 → 开发 → 填 `feedback/{task_id}.md` → W10/W11/W12 只审固定 commit SHA → W13 按合并顺序合并 → W8 独立验收 → W0 签阶段验收。使用 V2 流程驾驶舱时，按“新建流程（由用户填写项目经理安排）→ 复制 PLAN 提示词给任务分配人员 → 任务分配人员返回 nodes JSON（涉及代码执行的节点同步按 `task_cards/_TEMPLATE.md` 生成正式任务包并交 W0 审批）→ 看板导入节点（严格校验）→ 完成 PLAN → 解锁依赖 PLAN 的并行执行节点（代码节点须 W0 审批任务包后才复制执行提示词）→ 汇总 → 独立审核 → 审核不通过按 5 步返工 → 收口 → 导出 JSON 归档”推进；节点完成不替代仓库 PR 审核/合并/验收。
+- **开发调度台 V2「流程驾驶舱」（已落地，非产品功能）：** 给操作者一个人用的“流程状态监测 + 提示词分发台”。单用户、本地部署于 Ubuntu VM（`http://192.168.250.2:8787`，systemd 服务 `dispatch-console`，SQLite 数据表 `flows`/`flow_nodes`/`node_events`）；流程如 `P0-S1`，节点含 `key/title/type/assignee/deps/prompt/status/notes`，类型为 `plan/execute/aggregate/review/rework/close/custom`，状态为 `pending/sent/done/blocked` 与动态推导的 `locked`；负责窗口是可配置标签（如任务分配人员、任务汇报人员、审核人员一、开发人员一、调研人员一、排障人员、项目负责人），不绑定固定账号或员工数量；复制提示词会把节点提示词原文 + `/done/{token}` 一键完成链接一起复制，并将 `pending` 自动置 `sent`（仅处于 `pending`/`sent` 的可执行节点可复制）；完成链接页按状态展示：仅可执行（`pending`/`sent`）节点显示流程编号、节点标题、节点类型、负责窗口和「提交已完成」按钮，`done` 页显示已完成无按钮，`locked`/`blocked` 页显示不可完成提示无按钮，无效 token 返回 404“链接无效”；不要求填写完成说明、不校验证据、重复点击幂等。新建流程自动生成 PLAN 节点与 nodes JSON 模板，并要求代码执行节点配套正式任务包；导入 JSON 按严格契约整批校验：接受含 `nodes` 数组或顶层节点数组、可提取文本代码块，跨批已存在键/PLAN 跳过不覆盖、同批 key 重复失败、全跳过报错“没有可导入的新节点”，缺字段/空字段/非法 type（含 plan）/`deps` 非非空数组/引用不存在/自依赖/成环等整批失败回滚并报错含 key 或序号及原因；导入可在 PLAN done 前或后，但依赖 PLAN 的节点必须等 PLAN done 才解锁；仅导入节点不等于批准派工，代码执行节点复制提示词前须有 W0 审批的 `task_cards` 任务包（或节点提示词指向已审批任务包与固定 commit）。审核不通过统一按 5 步返工：不点/不复制 CLOSE → 加 REWORK（deps=["REVIEW"]）与 RE-REVIEW（deps=["REWORK"]）→ 改 CLOSE 依赖包含 RE-REVIEW → 再标原 REVIEW done（仅表示本轮审核动作完成，系统不校验通过、不解析结论）→ REWORK done 后 RE-REVIEW 只审新固定 SHA 并 done，CLOSE 才解锁。并行执行节点（如 A/B/C 均为 deps=["PLAN"] 的 execute）不包含审核，独立审核在 SUM 之后（REVIEW deps=["SUM"]，独立窗口）；多审核/复审节点时 CLOSE 依赖列出全部必须通过的节点。看板每 5 秒轮询、支持多流程并存与切换、手动操作/编辑（key 与所属流程不可编辑）/删除约束（删除流程为前端确认弹窗后调用删除 API，服务端不做二次确认校验）/导出 JSON。不做聊天室/IM/自动推送/自动领取/心跳租约/自动审批/自动触发/自动合并/自动解析审核结论/自动建返工节点，不调用 LLM，不要求员工登录或员工账号体系，当前不含 MCP/CLI 接入。正式任务卡、代码、PR、审核、合并与结果仍以仓库 `main`/PR 为唯一事实源；详见 [`docs/23`](docs/23-开发调度台规范-DISPATCH_CONSOLE-V2.0.md) 与 DEVELOPMENT_PLAN 12.9。
 - **任务包制防上下文爆炸：** 任何窗口都不通读 `docs/01–23`；W9 只摘录当前任务必需的条款原文与契约片段（目标 ≤10,000 字，硬上限 15,000 字），模板见 [`task_cards/_TEMPLATE.md`](task_cards/_TEMPLATE.md)；阶段任务书模板见 [`phases/_TEMPLATE.md`](phases/_TEMPLATE.md)，波次决策模板见 [`phases/_WAVE_TEMPLATE.md`](phases/_WAVE_TEMPLATE.md)；完成反馈日志模板见 [`feedback/_TEMPLATE.md`](feedback/_TEMPLATE.md)。
 - 里程碑：M0 契约冻结与脚手架 → M1 平台底座与数据层 → M2 内容生产主链路 → M3 P0 验收 → M4 P1 决策引擎与分析线 → M5 P1 AI 平台完善 → M6 稳定化与发布。
 - 员工规则、约束条件、固定提示词见 DEVELOPMENT_PLAN V1.6 第十章；偏移分级（L1–L4）与六道防线见第十一章；工作室角色分工、审核路由、反馈日志、缺陷/疑难升级、合并门禁与 V2 流程驾驶舱协作流程见第十二章（12.9）。可复制提示词见 [`prompts/`](prompts/README.md)，开窗步骤见 [`prompts/新窗口启动指南.md`](prompts/新窗口启动指南.md)。
@@ -83,7 +83,7 @@ Creator OS 是一个面向个人内容创作者与小型内容团队的 **本地
 2. MCP 限流默认值与 `page_size` 上限（待压测后回填）。
 3. Windows 代码签名证书、签名服务与自动更新机制在 M6 发布前确定。
 4. 手机端技术形态（Tauri Mobile / 独立轻量客户端）在 P2 前评估（PRD T06）。
-5. 开发调度台 V2（流程驾驶舱）当前已落地并按 `docs/23` V2.0 验收；未来增强候选（不是当前已实现）：操作者端访问控制/鉴权、Markdown 导出、MCP/CLI 接入、已完成节点撤销/重置、多流程 WIP 限制与复盘统计、自动备份/恢复演练等，是否纳入后续版本待用户确认（详见 `docs/23` 第十章）。
+5. 开发调度台 V2（流程驾驶舱）当前已落地并按 `docs/23` V2.0 验收（已支持多流程并存与切换）；未来增强候选（不是当前已实现）：操作者端访问控制/鉴权、Markdown 导出、MCP/CLI 接入、已完成节点撤销/重置、WIP 限制与复盘统计、自动备份/恢复演练等，是否纳入后续版本待用户确认（详见 `docs/23` 第十章）。
 
 ## 说明
 
