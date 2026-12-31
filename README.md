@@ -98,7 +98,7 @@ Creator OS 是面向内容团队的创作操作系统；本仓库包含团队协
 | `tauri-build` | `2.8.1` | Tauri 构建脚本 | `apps/desktop/src-tauri` |
 | `tauri-specta` | `2.0.0`（features: `derive`, `typescript`） | 命令绑定生成 | `apps/desktop/src-tauri` |
 | `specta-typescript` | `0.1.0` | TypeScript 绑定导出器 | `apps/desktop/src-tauri` |
-| `specta` | `2.0.0`（features: `derive`） | 类型元数据 / DTO derive（`shared::specta` 复用于命令注册） | `crates/shared`、`crates/application` |
+| `specta` | `2.0.0`（features: `derive`） | 类型元数据 / DTO derive | `crates/shared`、`crates/application`、`apps/desktop/src-tauri`（`collect_commands!` 展开需要） |
 | `serde` | `1.0.230`（features: `derive`） | 序列化/反序列化 | `crates/shared`、`crates/application`、`apps/desktop/src-tauri` |
 | `serde_json` | `1.0.158` | JSON 处理 | `crates/shared`、`apps/desktop/src-tauri` |
 | `uuid` | `1.30.1`（features: `v4`, `serde`） | ID 生成（UUID v4） | `crates/shared` |

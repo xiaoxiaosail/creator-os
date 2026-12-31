@@ -21,6 +21,7 @@ infra-sqlite = { path = "../../../crates/infra-sqlite" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 shared = { path = "../../../crates/shared" }
+specta = { workspace = true }
 specta-typescript = { workspace = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true }

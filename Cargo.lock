@@ -399,6 +399,7 @@ dependencies = [
  "serde",
  "serde_json",
  "shared",
+ "specta",
  "specta-typescript",
  "tauri",
  "tauri-build",
