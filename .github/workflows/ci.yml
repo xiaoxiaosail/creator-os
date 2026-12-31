@@ -58,15 +58,6 @@ jobs:
       - name: Rust test
         run: cargo test
 
-      - name: Generate bindings artifact (bootstrap only)
-        run: pnpm bindings:generate
-
-      - name: Upload generated bindings
-        uses: actions/upload-artifact@v4
-        with:
-          name: bindings
-          path: apps/desktop/src/ipc/bindings.ts
-
       - name: Frontend typecheck
         run: pnpm typecheck
 
