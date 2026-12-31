@@ -4,12 +4,16 @@ target/
 *.pdb
 *.rlib
 *.rmeta
+apps/desktop/src-tauri/gen/
 
 # Node / frontend
 node_modules/
 dist/
 .vite/
 *.tsbuildinfo
+screenshots/
+playwright-report/
+test-results/
 
 # Local environment / secrets
 .env
