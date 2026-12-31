@@ -1,0 +1,90 @@
+{
+  "fixture_marker": "test_fixture",
+  "fixture_version": "1.0.0",
+  "generated_by": "team/W8-测试与质量工程师/fixtures/generate-fixtures.mjs",
+  "kind": "reference",
+  "note": "仅测试数据（test_fixture），不是业务代码；不修改 0112_seed_default_data.sql，不连接/写入真实数据库。",
+  "counts": {
+    "users": 1,
+    "platforms": 6,
+    "creator_accounts": 1
+  },
+  "data": {
+    "users": [
+      {
+        "fixture_marker": "test_fixture",
+        "id": "8e2823f1-c0ad-45d3-a06a-ca349c422d3b",
+        "username": "test_fixture_owner",
+        "display_name": "[test_fixture] 本地测试用户",
+        "email": null,
+        "status": "active",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    ],
+    "platforms": [
+      {
+        "fixture_marker": "test_fixture",
+        "id": "ad8eebcf-9cbb-4296-af20-1b4b7f681363",
+        "platform_code": "test_fixture_douyin",
+        "platform_name": "[test_fixture] 抖音",
+        "platform_type": "short_video",
+        "status": "active"
+      },
+      {
+        "fixture_marker": "test_fixture",
+        "id": "ef15c7d9-bd41-4bbb-951e-91cecb3c2ff0",
+        "platform_code": "test_fixture_xiaohongshu",
+        "platform_name": "[test_fixture] 小红书",
+        "platform_type": "social_content",
+        "status": "active"
+      },
+      {
+        "fixture_marker": "test_fixture",
+        "id": "664acfe1-2001-4711-a33b-1fe372ff062a",
+        "platform_code": "test_fixture_wechat_channels",
+        "platform_name": "[test_fixture] 视频号",
+        "platform_type": "short_video",
+        "status": "active"
+      },
+      {
+        "fixture_marker": "test_fixture",
+        "id": "8d233107-fd70-4413-9148-0b6b69a3e71b",
+        "platform_code": "test_fixture_bilibili",
+        "platform_name": "[test_fixture] 哔哩哔哩",
+        "platform_type": "video",
+        "status": "active"
+      },
+      {
+        "fixture_marker": "test_fixture",
+        "id": "c180a905-3ec2-422f-a337-2842e1337bd2",
+        "platform_code": "test_fixture_kuaishou",
+        "platform_name": "[test_fixture] 快手",
+        "platform_type": "short_video",
+        "status": "active"
+      },
+      {
+        "fixture_marker": "test_fixture",
+        "id": "95ca1180-f9cc-4678-8897-012fad9068bc",
+        "platform_code": "test_fixture_wechat_official",
+        "platform_name": "[test_fixture] 公众号",
+        "platform_type": "article",
+        "status": "active"
+      }
+    ],
+    "creator_accounts": [
+      {
+        "fixture_marker": "test_fixture",
+        "id": "0c87dcf0-3ee4-43e3-a755-ae156d14e67b",
+        "name": "[test_fixture] 默认账号",
+        "platform_id": "ad8eebcf-9cbb-4296-af20-1b4b7f681363",
+        "account_identifier": "test_fixture_local-default",
+        "account_type": "creator",
+        "description": "[test_fixture] 仅用于 P0-S1 测试，不是真实账号",
+        "status": "active",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    ]
+  }
+}
